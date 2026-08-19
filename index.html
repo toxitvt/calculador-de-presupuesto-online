@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Presupuestos y Cotizaciones de Obra / Taller | Cotizador Online Gratis</title>
+<meta name="description" content="Calculadora gratuita de presupuestos y cotizaciones para taller u obra. Genera PDF profesional en MXN, USD o EUR, controla márgenes, insumos, mano de obra y comparte por WhatsApp. Todo funciona en tu navegador, sin registro.">
+<meta name="keywords" content="calculadora de presupuestos taller, cotizador de obra online, quote generator PDF, presupuesto en USD MXN EUR, cotizador de trabajos, generador de presupuestos">
+<meta property="og:title" content="Cotizador de Obra y Taller — Presupuestos profesionales en PDF">
+<meta property="og:description" content="Calcula, protege tu margen y genera cotizaciones en PDF listas para enviar por WhatsApp. 100% en tu navegador.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --ink:#171b21;
+  --paper:#f7f5ef;
+  --panel:#ffffff;
+  --panel-2:#fbfaf6;
+  --line:#dcd6c8;
+  --muted:#75705f;
+  --accent:#ff6a3d;
+  --accent-ink:#5a2400;
+  --accent2:#2f5fd1;
+  --success:#1f8a52;
+  --danger:#c8383f;
+  --radius:10px;
+  --font-display:'Space Grotesk', system-ui, sans-serif;
+  --font-body:'Inter', system-ui, sans-serif;
+  --font-mono:'IBM Plex Mono', monospace;
+  --shadow: 0 1px 2px rgba(23,27,33,.06), 0 6px 20px rgba(23,27,33,.06);
+}
+.dark{
+  --ink:#f0ede4;
+  --paper:#13161b;
+  --panel:#1b1f26;
+  --panel-2:#20242c;
+  --line:#2c313b;
+  --muted:#9aa0ab;
+  --accent:#ff7a4d;
+  --accent-ink:#ffd9c4;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-body);
+  line-height:1.5;
+  transition:background .25s ease, color .25s ease;
+}
+h1,h2,h3,h4{font-family:var(--font-display); margin:0 0 .4em 0; letter-spacing:-.01em;}
+a{color:var(--accent2);}
+.mono{font-family:var(--font-mono);}
+.wrap{max-width:1180px; margin:0 auto; padding:0 20px;}
+button{font-family:var(--font-body); cursor:pointer;}
+input,select,textarea{
+  font-family:var(--font-body);
+  background:var(--panel-2);
+  border:1px solid var(--line);
+  color:var(--ink);
+  border-radius:8px;
+  padding:9px 10px;
+  font-size:14.5px;
+  width:100%;
+}
+input:focus,select:focus,textarea:focus,button:focus-visible{
+  outline:2px solid var(--accent2);
+  outline-offset:1px;
+}
+label{font-size:12.5px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; display:block; margin-bottom:5px;}
+.field{margin-bottom:14px;}
+.row{display:flex; gap:12px; flex-wrap:wrap;}
+.row > *{flex:1; min-width:120px;}
+
+/* ============ AD PLACEHOLDERS ============ */
+.ad-slot{
+  border:1.5px dashed var(--line);
+  border-radius:8px;
+  color:var(--muted);
+  font-size:11px;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  font-family:var(--font-mono);
+  display:flex; align-items:center; justify-content:center;
+  background:repeating-linear-gradient(135deg, transparent, transparent 8px, rgba(128,120,100,.06) 8px, rgba(128,120,100,.06) 16px);
+}
+.ad-top{height:70px; margin:14px auto; max-width:1180px;}
+.ad-mid{height:90px; margin:34px 20px;}
+.ad-modal{
+  position:fixed; bottom:16px; right:16px; width:260px; height:110px; z-index:60;
+  background:var(--panel); box-shadow:var(--shadow);
+}
+.ad-modal .close-ad{
+  position:absolute; top:-10px; right:-10px; background:var(--ink); color:var(--paper);
+  border-radius:50%; width:24px; height:24px; border:none; font-size:13px; line-height:1;
+}
+
+/* ============ HEADER ============ */
+header.site{
+  border-bottom:1px solid var(--line);
+  padding:16px 0;
+  position:sticky; top:0; z-index:40;
+  background:var(--paper);
+}
+.header-inner{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;}
+.brand{display:flex; align-items:center; gap:10px;}
+.brand-mark{
+  width:34px; height:34px; border-radius:7px; background:var(--accent);
+  display:flex; align-items:center; justify-content:center; color:#1a1a1a; font-family:var(--font-display); font-weight:700;
+  flex-shrink:0;
+}
+.brand-text h1{font-size:16px; margin:0;}
+.brand-text span{font-size:12px; color:var(--muted);}
+.header-actions{display:flex; gap:10px; align-items:center;}
+.icon-btn{
+  background:var(--panel); border:1px solid var(--line); border-radius:8px;
+  width:38px; height:38px; display:flex; align-items:center; justify-content:center; font-size:16px;
+}
+
+/* ============ HERO ============ */
+.hero{padding:34px 0 10px;}
+.hero .eyebrow{
+  font-family:var(--font-mono); font-size:12px; color:var(--accent-ink); background:color-mix(in srgb, var(--accent) 18%, transparent);
+  display:inline-block; padding:4px 10px; border-radius:20px; margin-bottom:12px; letter-spacing:.05em;
+}
+.hero h2{font-size:clamp(24px,4vw,36px); max-width:780px;}
+.hero p.lead{color:var(--muted); max-width:620px; font-size:15.5px;}
+
+/* ============ LAYOUT ============ */
+.workspace{
+  display:grid; grid-template-columns: 1.5fr 1fr; gap:22px; align-items:start; margin-top:26px;
+}
+@media (max-width:920px){ .workspace{grid-template-columns:1fr;} }
+
+.card{
+  background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+  padding:20px; margin-bottom:18px; box-shadow:var(--shadow);
+}
+.card h3{font-size:15px; display:flex; align-items:center; gap:8px;}
+.card h3 .num{
+  font-family:var(--font-mono); font-size:11px; background:var(--paper); border:1px solid var(--line);
+  border-radius:5px; padding:1px 6px; color:var(--muted);
+}
+.card .hint{font-size:12.5px; color:var(--muted); margin:-6px 0 14px;}
+
+/* materials table */
+.mat-table{width:100%; border-collapse:collapse;}
+.mat-table th{
+  text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted);
+  padding:0 6px 8px; font-weight:600;
+}
+.mat-row td{padding:4px 6px; vertical-align:top;}
+.mat-row .rm-btn{
+  background:none; border:none; color:var(--danger); font-size:17px; width:100%; padding:6px 0;
+}
+.add-row-btn{
+  margin-top:8px; background:var(--panel-2); border:1px dashed var(--line); border-radius:8px; padding:9px 14px;
+  font-size:13.5px; font-weight:600; color:var(--ink); width:100%;
+}
+.add-row-btn:hover{border-color:var(--accent);}
+
+/* toggle switch */
+.switch-row{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 0; border-top:1px solid var(--line);}
+.switch-row:first-of-type{border-top:none;}
+.switch-row .label-block strong{font-size:13.5px; display:block;}
+.switch-row .label-block span{font-size:12px; color:var(--muted);}
+.switch{position:relative; width:42px; height:24px; flex-shrink:0;}
+.switch input{opacity:0; width:0; height:0;}
+.slider{
+  position:absolute; inset:0; background:var(--line); border-radius:24px; transition:.2s; cursor:pointer;
+}
+.slider:before{
+  content:''; position:absolute; height:18px; width:18px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s;
+}
+input:checked + .slider{background:var(--accent);}
+input:checked + .slider:before{transform:translateX(18px);}
+
+/* buttons */
+.btn{
+  border-radius:8px; padding:11px 16px; font-weight:600; font-size:14px; border:1px solid transparent;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%;
+}
+.btn-primary{background:var(--ink); color:var(--paper);}
+.btn-primary:hover{opacity:.9;}
+.btn-accent{background:var(--accent); color:#1a1a1a;}
+.btn-accent:hover{filter:brightness(1.05);}
+.btn-outline{background:transparent; border-color:var(--line); color:var(--ink);}
+.btn-row{display:flex; gap:10px; flex-wrap:wrap;}
+.btn-row .btn{flex:1; min-width:160px;}
+
+/* ============ SUMMARY TICKET (signature element) ============ */
+.ticket-sticky{position:sticky; top:88px;}
+.ticket{
+  background:var(--panel); border:1px solid var(--line); border-radius:12px;
+  position:relative; box-shadow:var(--shadow); overflow:hidden;
+}
+.ticket-head{
+  padding:18px 20px 14px; border-bottom:1.5px dashed var(--line);
+}
+.ticket-head .eyebrow{font-family:var(--font-mono); font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em;}
+.ticket-head h3{font-size:18px; margin:2px 0 0;}
+.ticket-body{padding:16px 20px;}
+.tline{display:flex; justify-content:space-between; font-size:13.5px; padding:6px 0; color:var(--muted);}
+.tline span:last-child{font-family:var(--font-mono); color:var(--ink);}
+.tline.strong{border-top:1px solid var(--line); margin-top:6px; padding-top:12px; font-size:15px; font-weight:700; color:var(--ink);}
+.tline.strong span:last-child{font-size:19px; color:var(--accent-ink); background:color-mix(in srgb, var(--accent) 18%, transparent); padding:2px 8px; border-radius:6px;}
+.ticket-notch{
+  position:absolute; width:20px; height:20px; background:var(--paper); border-radius:50%;
+}
+.notch-l{left:-10px;} .notch-r{right:-10px;}
+.ticket-perf{position:relative;}
+.privacy-tag{
+  display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-family:var(--font-mono);
+  background:color-mix(in srgb, var(--success) 15%, transparent); color:var(--success);
+  padding:3px 9px; border-radius:20px; margin:10px 20px 0;
+}
+.ticket-actions{padding:16px 20px 20px;}
+
+/* ============ SEO / GUIDE (static content, no JS needed) ============ */
+.guide{padding:56px 0 40px; border-top:1px solid var(--line); margin-top:40px;}
+.guide h2{font-size:22px;}
+.guide-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:22px; margin-top:22px;}
+@media (max-width:820px){.guide-grid{grid-template-columns:1fr;}}
+.guide-card{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px;}
+.guide-card h3{font-size:15px;}
+.guide-card p, .guide-card li{font-size:13.8px; color:var(--muted);}
+.guide-card ol,.guide-card ul{padding-left:18px; margin:8px 0;}
+.faq details{border-bottom:1px solid var(--line); padding:12px 0;}
+.faq summary{font-weight:600; font-size:14.5px; cursor:pointer;}
+.faq p{font-size:13.8px; color:var(--muted); margin:8px 0 0;}
+
+footer.site{border-top:1px solid var(--line); padding:26px 0 60px; margin-top:20px; color:var(--muted); font-size:12.5px;}
+
+.small-note{font-size:12px; color:var(--muted); margin-top:6px;}
+</style>
+</head>
+<body>
+
+<!-- ============ HEADER ============ -->
+<header class="site">
+  <div class="wrap header-inner">
+    <div class="brand">
+      <div class="brand-mark">C</div>
+      <div class="brand-text">
+        <h1>Cotizador de Obra &amp; Taller</h1>
+        <span>Presupuestos profesionales en tu navegador — sin registro</span>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="themeToggle" title="Cambiar tema" aria-label="Cambiar tema claro/oscuro">🌙</button>
+    </div>
+  </div>
+</header>
+
+<div class="ad-slot ad-top wrap">ANUNCIO</div>
+
+<!-- ============ HERO ============ -->
+<div class="wrap hero">
+  <span class="eyebrow">100% GRATIS · SIN BACKEND · TUS DATOS NUNCA SALEN DE TU NAVEGADOR</span>
+  <h2>Calcula, protege tu margen y entrega una cotización que se vea profesional.</h2>
+  <p class="lead">Ideal para talleres de carpintería, metalmecánica, construcción, remodelación y servicios por obra. Registra insumos, mano de obra e imprevistos, y genera un PDF listo para enviar — con o sin tus costos internos visibles.</p>
+</div>
+
+<!-- ============ WORKSPACE ============ -->
+<div class="wrap workspace">
+
+  <!-- LEFT: FORM -->
+  <div>
+
+    <!-- Config -->
+    <div class="card">
+      <h3><span class="num">01</span> Configuración general</h3>
+      <div class="row">
+        <div class="field">
+          <label for="currency">Divisa</label>
+          <select id="currency">
+            <option value="MXN">$ MXN — Peso mexicano</option>
+            <option value="USD">$ USD — Dólar</option>
+            <option value="EUR">€ EUR — Euro</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="defaultUnit">Unidad de medida por defecto</label>
+          <select id="defaultUnit">
+            <option value="pza">Pieza</option>
+            <option value="cm">Centímetros (cm)</option>
+            <option value="m">Metros (m)</option>
+            <option value="in">Pulgadas (in)</option>
+            <option value="ft">Pies (ft)</option>
+            <option value="kg">Kilogramos (kg)</option>
+          </select>
+        </div>
+      </div>
+      <p class="small-note">La divisa cambia el símbolo en pantalla y en el PDF. Esta app no convierte tipos de cambio en tiempo real — captura tus precios ya en la moneda elegida.</p>
+    </div>
+
+    <!-- Business + client -->
+    <div class="card">
+      <h3><span class="num">02</span> Datos del taller y del cliente</h3>
+      <div class="row">
+        <div class="field"><label for="bizName">Nombre del taller / negocio</label><input id="bizName" placeholder="Taller Hernández"></div>
+        <div class="field"><label for="bizPhone">Teléfono</label><input id="bizPhone" placeholder="+52 351 123 4567"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="bizBank">Datos bancarios (para el PDF)</label><input id="bizBank" placeholder="Banco XXX · Cuenta 1234567890"></div>
+        <div class="field"><label for="paymentTerms">Condiciones de pago</label><input id="paymentTerms" value="50% de anticipo, 50% contra entrega"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="clientName">Nombre del cliente</label><input id="clientName" placeholder="Juan Pérez"></div>
+        <div class="field"><label for="clientContact">Teléfono / correo del cliente</label><input id="clientContact" placeholder="+52 355 987 6543"></div>
+      </div>
+      <div class="field"><label for="jobDesc">Descripción general del trabajo</label><textarea id="jobDesc" rows="2" placeholder="Fabricación e instalación de closet de melamina, 3 puertas."></textarea></div>
+    </div>
+
+    <!-- Materials -->
+    <div class="card">
+      <h3><span class="num">03</span> Insumos / materiales</h3>
+      <p class="hint">Agrega cada material con su unidad de medida y precio unitario.</p>
+      <table class="mat-table">
+        <thead><tr><th style="width:34%">Nombre</th><th style="width:14%">Cant.</th><th style="width:18%">Unidad</th><th style="width:20%">P. unitario</th><th style="width:14%"></th></tr></thead>
+        <tbody id="matBody"></tbody>
+      </table>
+      <button class="add-row-btn" id="addMatBtn">+ Agregar material</button>
+    </div>
+
+    <!-- Labor + costs -->
+    <div class="card">
+      <h3><span class="num">04</span> Mano de obra y costos adicionales</h3>
+      <div class="row">
+        <div class="field"><label for="laborHours">Horas de mano de obra</label><input id="laborHours" type="number" min="0" step="0.5" value="0"></div>
+        <div class="field"><label for="laborRate">Costo por hora</label><input id="laborRate" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label for="marginPct">Margen de ganancia (%)</label><input id="marginPct" type="number" min="0" step="1" value="25"></div>
+        <div class="field"><label for="contingencyPct">Consumibles / imprevistos (%)</label><input id="contingencyPct" type="number" min="0" step="1" value="8"></div>
+      </div>
+      <div class="field"><label for="freight">Flete, transporte o instalación en sitio</label><input id="freight" type="number" min="0" step="1" value="0"></div>
+      <div class="field"><label for="internalNotes">Notas internas (nunca se muestran en Modo Cliente)</label><textarea id="internalNotes" rows="2" placeholder="Cliente regatea siempre, no bajar de este precio."></textarea></div>
+    </div>
+
+    <!-- Privacy -->
+    <div class="card">
+      <h3><span class="num">05</span> Privacidad y control de vista para el cliente</h3>
+      <div class="switch-row">
+        <div class="label-block"><strong>Modo Cliente</strong><span>Oculta % de ganancia, costo/hora y precio de cada insumo. Solo se ve el precio final.</span></div>
+        <label class="switch"><input type="checkbox" id="clientMode"><span class="slider"></span></label>
+      </div>
+      <div class="switch-row">
+        <div class="label-block"><strong>Incluir notas internas en el PDF</strong><span>Si está apagado (recomendado), tus notas nunca se imprimen ni se envían.</span></div>
+        <label class="switch"><input type="checkbox" id="includeNotes"><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <div class="ad-slot ad-mid">ANUNCIO</div>
+
+  </div>
+
+  <!-- RIGHT: SUMMARY TICKET -->
+  <div class="ticket-sticky">
+    <div class="ticket">
+      <div class="ticket-notch notch-l" style="top:64px;"></div>
+      <div class="ticket-notch notch-r" style="top:64px;"></div>
+      <div class="ticket-head">
+        <span class="eyebrow">Resumen de cotización</span>
+        <h3 id="ticketJobName">Sin título de trabajo</h3>
+      </div>
+      <span class="privacy-tag" id="privacyTag" style="display:none;">🔒 Modo Cliente activo</span>
+      <div class="ticket-body" id="ticketBody">
+        <!-- filled by JS -->
+      </div>
+      <div class="ticket-actions">
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button class="btn btn-accent" id="pdfBtn">📄 Generar PDF profesional</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-outline" id="waBtn">💬 Enviar por WhatsApp</button>
+        </div>
+      </div>
+    </div>
+    <p class="small-note" style="padding:0 4px;">Todo el cálculo y el PDF se generan en tu navegador. No se sube ninguna información a ningún servidor.</p>
+  </div>
+
+</div>
+
+<!-- ============ SEO GUIDE (static, crawlable) ============ -->
+<div class="wrap guide">
+  <h2>Cómo cotizar un trabajo correctamente</h2>
+  <p style="color:var(--muted); max-width:680px;">Una buena cotización de obra o taller no solo suma materiales: protege tu tiempo, cubre tus imprevistos y deja claro qué incluye el trabajo. Esta guía resume el proceso que sigue esta calculadora de presupuestos.</p>
+
+  <div class="guide-grid">
+    <div class="guide-card">
+      <h3>Pasos para armar tu presupuesto</h3>
+      <ol>
+        <li>Lista cada insumo con su unidad real (cm, m, pulgadas, pieza o kilo).</li>
+        <li>Calcula tus horas de mano de obra y un costo por hora que cubra tu tiempo, no solo tu esfuerzo físico.</li>
+        <li>Suma un porcentaje de imprevistos: material que se desperdicia, viajes extra, ajustes de última hora.</li>
+        <li>Aplica tu margen de ganancia sobre el total, no solo sobre los materiales.</li>
+        <li>Agrega flete o instalación como línea aparte, no la escondas en el resto del precio.</li>
+      </ol>
+    </div>
+    <div class="guide-card">
+      <h3>Consejos para proteger tus márgenes</h3>
+      <ul>
+        <li>Nunca cotices "de memoria": los insumos que olvidas se comen tu ganancia.</li>
+        <li>Define un margen mínimo antes de negociar, y no bajes de ahí aunque el cliente insista.</li>
+        <li>Usa el Modo Cliente para compartir precio final sin exponer tu estructura de costos.</li>
+        <li>Cobra anticipo — un 50% es un estándar razonable en trabajos de obra y taller.</li>
+        <li>Documenta condiciones de pago y alcance del trabajo por escrito, siempre en el PDF.</li>
+      </ul>
+    </div>
+    <div class="guide-card faq">
+      <h3>Preguntas frecuentes</h3>
+      <details>
+        <summary>¿Mis datos se guardan en algún servidor?</summary>
+        <p>No. Toda la calculadora corre en tu navegador. Los datos del taller se guardan solo localmente en tu dispositivo para no tener que volver a escribirlos.</p>
+      </details>
+      <details>
+        <summary>¿Puedo cotizar en dólares, euros o pesos?</summary>
+        <p>Sí, elige la divisa en la configuración general. La app cambia el símbolo en pantalla y en el PDF; no convierte tipos de cambio automáticamente.</p>
+      </details>
+      <details>
+        <summary>¿El cliente puede ver cuánto gano?</summary>
+        <p>Solo si tú lo permites. Con Modo Cliente activo, el PDF oculta el margen de ganancia, el costo por hora y el precio de cada insumo.</p>
+      </details>
+    </div>
+  </div>
+</div>
+
+<footer class="site">
+  <div class="wrap">
+    Cotizador de Obra &amp; Taller — herramienta gratuita para presupuestos y cotizaciones internacionales (MXN, USD, EUR). Hecho para talleres, contratistas y freelancers de la construcción.
+  </div>
+</footer>
+
+<div class="ad-slot ad-modal" id="adModal">ANUNCIO
+  <button class="close-ad" id="closeAdModal" aria-label="Cerrar anuncio">×</button>
+</div>
+
+<script>
+/* ======================================================================
+   STATE
+====================================================================== */
+const CURRENCY_SYMBOLS = { MXN:'$', USD:'$', EUR:'€' };
+const CURRENCY_LABEL = { MXN:'MXN', USD:'USD', EUR:'EUR' };
+let materials = []; // {id, name, qty, unit, price}
+let matIdSeq = 1;
+
+const $ = (id) => document.getElementById(id);
+
+/* ======================================================================
+   THEME
+====================================================================== */
+function initTheme(){
+  const saved = localStorage.getItem('cotizador_theme');
+  if(saved === 'dark') document.documentElement.classList.add('dark');
+  updateThemeIcon();
+}
+function updateThemeIcon(){
+  $('themeToggle').textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
+}
+$('themeToggle').addEventListener('click', () => {
+  document.documentElement.classList.toggle('dark');
+  localStorage.setItem('cotizador_theme', document.documentElement.classList.contains('dark') ? 'dark':'light');
+  updateThemeIcon();
+});
+
+/* ======================================================================
+   BUSINESS INFO PERSISTENCE (local only, no client data)
+====================================================================== */
+const BIZ_FIELDS = ['bizName','bizPhone','bizBank','paymentTerms','defaultUnit','currency'];
+function loadBizInfo(){
+  BIZ_FIELDS.forEach(f=>{
+    const saved = localStorage.getItem('cotizador_'+f);
+    if(saved !== null) $(f).value = saved;
+  });
+}
+function persistBizInfo(){
+  BIZ_FIELDS.forEach(f=>{
+    localStorage.setItem('cotizador_'+f, $(f).value);
+  });
+}
+BIZ_FIELDS.forEach(f => $(f).addEventListener('input', persistBizInfo));
+
+/* ======================================================================
+   MATERIALS TABLE
+====================================================================== */
+function addMaterial(prefill){
+  const m = Object.assign({ id: matIdSeq++, name:'', qty:1, unit: $('defaultUnit').value, price:0 }, prefill||{});
+  materials.push(m);
+  renderMaterials();
+}
+function removeMaterial(id){
+  materials = materials.filter(m=>m.id!==id);
+  renderMaterials();
+}
+function renderMaterials(){
+  const body = $('matBody');
+  body.innerHTML = '';
+  materials.forEach(m=>{
+    const tr = document.createElement('tr');
+    tr.className = 'mat-row';
+    tr.innerHTML = `
+      <td><input type="text" value="${escapeAttr(m.name)}" placeholder="Ej. Tabla melamina 18mm" data-field="name" data-id="${m.id}"></td>
+      <td><input type="number" min="0" step="0.01" value="${m.qty}" data-field="qty" data-id="${m.id}"></td>
+      <td>
+        <select data-field="unit" data-id="${m.id}">
+          <option value="pza" ${m.unit==='pza'?'selected':''}>Pieza</option>
+          <option value="cm" ${m.unit==='cm'?'selected':''}>cm</option>
+          <option value="m" ${m.unit==='m'?'selected':''}>m</option>
+          <option value="in" ${m.unit==='in'?'selected':''}>in</option>
+          <option value="ft" ${m.unit==='ft'?'selected':''}>ft</option>
+          <option value="kg" ${m.unit==='kg'?'selected':''}>kg</option>
+        </select>
+      </td>
+      <td><input type="number" min="0" step="0.01" value="${m.price}" data-field="price" data-id="${m.id}"></td>
+      <td><button class="rm-btn" data-id="${m.id}" title="Quitar">✕</button></td>
+    `;
+    body.appendChild(tr);
+  });
+  body.querySelectorAll('input,select').forEach(el=>{
+    el.addEventListener('input', onMaterialFieldChange);
+  });
+  body.querySelectorAll('.rm-btn').forEach(el=>{
+    el.addEventListener('click', ()=> removeMaterial(Number(el.dataset.id)));
+  });
+  recalc();
+}
+function onMaterialFieldChange(e){
+  const id = Number(e.target.dataset.id);
+  const field = e.target.dataset.field;
+  const m = materials.find(x=>x.id===id);
+  if(!m) return;
+  m[field] = (field==='qty'||field==='price') ? parseFloat(e.target.value)||0 : e.target.value;
+  recalc();
+}
+$('addMatBtn').addEventListener('click', ()=> addMaterial());
+
+function escapeAttr(str){
+  return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+}
+
+/* ======================================================================
+   CALCULATIONS
+====================================================================== */
+function computeTotals(){
+  const materialsSubtotal = materials.reduce((s,m)=> s + (m.qty * m.price), 0);
+  const laborHours = parseFloat($('laborHours').value)||0;
+  const laborRate = parseFloat($('laborRate').value)||0;
+  const laborSubtotal = laborHours * laborRate;
+  const baseSubtotal = materialsSubtotal + laborSubtotal;
+  const contingencyPct = parseFloat($('contingencyPct').value)||0;
+  const contingency = baseSubtotal * (contingencyPct/100);
+  const afterContingency = baseSubtotal + contingency;
+  const marginPct = parseFloat($('marginPct').value)||0;
+  const margin = afterContingency * (marginPct/100);
+  const afterMargin = afterContingency + margin;
+  const freight = parseFloat($('freight').value)||0;
+  const total = afterMargin + freight;
+  return { materialsSubtotal, laborSubtotal, baseSubtotal, contingency, contingencyPct, margin, marginPct, freight, total };
+}
+function fmt(n){
+  return (Math.round(n*100)/100).toLocaleString('es-MX', {minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function currencySymbol(){ return CURRENCY_SYMBOLS[$('currency').value]; }
+function currencyLabel(){ return CURRENCY_LABEL[$('currency').value]; }
+
+/* ======================================================================
+   LIVE SUMMARY (TICKET)
+====================================================================== */
+function recalc(){
+  const t = computeTotals();
+  const clientMode = $('clientMode').checked;
+  $('privacyTag').style.display = clientMode ? 'inline-flex' : 'none';
+  $('ticketJobName').textContent = $('jobDesc').value.trim() || 'Sin título de trabajo';
+
+  const sym = currencySymbol();
+  let html = '';
+  if(clientMode){
+    html += line('Insumos y mano de obra', sym+fmt(t.baseSubtotal + t.contingency + t.margin));
+    if(t.freight>0) html += line('Flete / instalación', sym+fmt(t.freight));
+  } else {
+    html += line('Materiales', sym+fmt(t.materialsSubtotal));
+    html += line('Mano de obra', sym+fmt(t.laborSubtotal));
+    html += line(`Imprevistos (${t.contingencyPct}%)`, sym+fmt(t.contingency));
+    html += line(`Margen de ganancia (${t.marginPct}%)`, sym+fmt(t.margin));
+    if(t.freight>0) html += line('Flete / instalación', sym+fmt(t.freight));
+  }
+  html += `<div class="tline strong"><span>Total (${currencyLabel()})</span><span>${sym}${fmt(t.total)}</span></div>`;
+  $('ticketBody').innerHTML = html;
+}
+function line(label, val){
+  return `<div class="tline"><span>${label}</span><span>${val}</span></div>`;
+}
+['jobDesc','laborHours','laborRate','marginPct','contingencyPct','freight','currency','clientMode'].forEach(id=>{
+  $(id).addEventListener('input', recalc);
+});
+
+/* ======================================================================
+   PDF GENERATION (jsPDF + autotable) — 100% client-side
+====================================================================== */
+$('pdfBtn').addEventListener('click', generatePDF);
+
+function generatePDF(){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'pt', format:'letter' });
+  const t = computeTotals();
+  const clientMode = $('clientMode').checked;
+  const sym = currencySymbol();
+  const margin = 40;
+  let y = margin;
+
+  // Header
+  doc.setFont('helvetica','bold'); doc.setFontSize(18);
+  doc.text($('bizName').value || 'Taller / Negocio', margin, y);
+  y += 20;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(90);
+  if($('bizPhone').value) { doc.text('Tel: '+$('bizPhone').value, margin, y); y+=14; }
+  doc.setTextColor(0);
+
+  // Title + date, right aligned
+  doc.setFont('helvetica','bold'); doc.setFontSize(13);
+  doc.text('COTIZACIÓN', 572, margin, {align:'right'});
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text(new Date().toLocaleDateString('es-MX'), 572, margin+16, {align:'right'});
+  doc.text('Moneda: '+currencyLabel(), 572, margin+30, {align:'right'});
+
+  y = Math.max(y, margin+30) + 18;
+  doc.setDrawColor(220); doc.line(margin, y, 572, y); y += 20;
+
+  // Client
+  doc.setFont('helvetica','bold'); doc.setFontSize(11);
+  doc.text('Cliente', margin, y); y+=15;
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text($('clientName').value || '—', margin, y); y+=13;
+  if($('clientContact').value){ doc.text($('clientContact').value, margin, y); y+=13; }
+  y += 8;
+
+  // Job description
+  if($('jobDesc').value.trim()){
+    doc.setFont('helvetica','bold'); doc.setFontSize(11);
+    doc.text('Descripción del trabajo', margin, y); y+=15;
+    doc.setFont('helvetica','normal'); doc.setFontSize(10);
+    const desc = doc.splitTextToSize($('jobDesc').value.trim(), 532);
+    doc.text(desc, margin, y); y += desc.length*13 + 10;
+  }
+
+  // Items table
+  let head, body;
+  if(clientMode){
+    head = [['Concepto']];
+    body = materials.filter(m=>m.name.trim()).map(m => [`${m.name} — ${m.qty} ${m.unit}`]);
+    if($('laborHours').value>0) body.push(['Mano de obra']);
+  } else {
+    head = [['Material','Cant.','Unidad','P. Unitario','Subtotal']];
+    body = materials.filter(m=>m.name.trim()).map(m => [
+      m.name, String(m.qty), m.unit, sym+fmt(m.price), sym+fmt(m.qty*m.price)
+    ]);
+    if(parseFloat($('laborHours').value)>0){
+      body.push(['Mano de obra', $('laborHours').value, 'hrs', sym+fmt($('laborRate').value), sym+fmt(t.laborSubtotal)]);
+    }
+  }
+
+  doc.autoTable({
+    startY: y,
+    head: head,
+    body: body,
+    margin: {left:margin, right: 612-572},
+    styles:{ fontSize:9.5, cellPadding:6 },
+    headStyles:{ fillColor:[26,31,33], textColor:255 },
+    theme:'grid'
+  });
+  y = doc.lastAutoTable.finalY + 20;
+
+  // Totals block
+  const totalsX = 380;
+  function totalLine(label, val, bold){
+    doc.setFont('helvetica', bold?'bold':'normal');
+    doc.setFontSize(bold?12:10);
+    doc.text(label, totalsX, y);
+    doc.text(val, 572, y, {align:'right'});
+    y += bold?18:14;
+  }
+  if(clientMode){
+    totalLine('Materiales y mano de obra', sym+fmt(t.baseSubtotal + t.contingency + t.margin));
+  } else {
+    totalLine('Subtotal materiales + M.O.', sym+fmt(t.baseSubtotal));
+    totalLine(`Imprevistos (${t.contingencyPct}%)`, sym+fmt(t.contingency));
+    totalLine(`Margen (${t.marginPct}%)`, sym+fmt(t.margin));
+  }
+  if(t.freight>0) totalLine('Flete / instalación', sym+fmt(t.freight));
+  doc.setDrawColor(220); doc.line(totalsX, y, 572, y); y+=14;
+  totalLine('TOTAL', sym+fmt(t.total), true);
+
+  y += 16;
+  // Payment terms
+  if($('paymentTerms').value){
+    doc.setFont('helvetica','bold'); doc.setFontSize(10.5);
+    doc.text('Condiciones de pago', margin, y); y+=14;
+    doc.setFont('helvetica','normal'); doc.setFontSize(10);
+    doc.text($('paymentTerms').value, margin, y); y+=16;
+  }
+  if($('bizBank').value){
+    doc.setFont('helvetica','bold'); doc.setFontSize(10.5);
+    doc.text('Datos bancarios', margin, y); y+=14;
+    doc.setFont('helvetica','normal'); doc.setFontSize(10);
+    doc.text($('bizBank').value, margin, y); y+=16;
+  }
+
+  // Internal notes (only if explicitly allowed AND not client mode)
+  if($('includeNotes').checked && !clientMode && $('internalNotes').value.trim()){
+    y += 6;
+    doc.setFont('helvetica','bold'); doc.setFontSize(10.5); doc.setTextColor(160,40,40);
+    doc.text('Notas internas', margin, y); y+=14;
+    doc.setFont('helvetica','italic'); doc.setFontSize(9.5);
+    const notes = doc.splitTextToSize($('internalNotes').value.trim(), 532);
+    doc.text(notes, margin, y);
+    doc.setTextColor(0);
+  }
+
+  doc.setFontSize(8); doc.setTextColor(150);
+  doc.text('Generado con Cotizador de Obra & Taller', margin, 770);
+
+  const fileName = ('cotizacion_' + ($('clientName').value || 'cliente')).replace(/\s+/g,'_').toLowerCase() + '.pdf';
+  doc.save(fileName);
+}
+
+/* ======================================================================
+   WHATSAPP SHARE
+====================================================================== */
+$('waBtn').addEventListener('click', () => {
+  const t = computeTotals();
+  const clientMode = $('clientMode').checked;
+  const sym = currencySymbol();
+  let msg = `*Cotización — ${$('bizName').value || 'Taller'}*\n`;
+  if($('jobDesc').value.trim()) msg += `${$('jobDesc').value.trim()}\n\n`;
+
+  const itemsToShow = materials.filter(m=>m.name.trim());
+  if(itemsToShow.length){
+    msg += `*Incluye:*\n`;
+    itemsToShow.forEach(m=>{
+      msg += clientMode
+        ? `• ${m.name} (${m.qty} ${m.unit})\n`
+        : `• ${m.name} — ${m.qty} ${m.unit} x ${sym}${fmt(m.price)} = ${sym}${fmt(m.qty*m.price)}\n`;
+    });
+    msg += `\n`;
+  }
+  if(!clientMode && parseFloat($('laborHours').value)>0){
+    msg += `Mano de obra: ${$('laborHours').value} hrs x ${sym}${fmt($('laborRate').value)} = ${sym}${fmt(t.laborSubtotal)}\n\n`;
+  }
+  if(t.freight>0) msg += `Flete/instalación: ${sym}${fmt(t.freight)}\n`;
+  msg += `\n*Total (${currencyLabel()}): ${sym}${fmt(t.total)}*\n`;
+  if($('paymentTerms').value) msg += `\nCondiciones de pago: ${$('paymentTerms').value}\n`;
+
+  const url = 'https://wa.me/?text=' + encodeURIComponent(msg);
+  window.open(url, '_blank');
+});
+
+/* ======================================================================
+   MISC UI
+====================================================================== */
+$('closeAdModal').addEventListener('click', ()=> $('adModal').style.display='none');
+
+/* ======================================================================
+   INIT
+====================================================================== */
+initTheme();
+loadBizInfo();
+addMaterial({ name:'', qty:1, unit:$('defaultUnit').value, price:0 });
+addMaterial({ name:'', qty:1, unit:$('defaultUnit').value, price:0 });
+recalc();
+</script>
+</body>
+</html>
